@@ -15,7 +15,8 @@ import { S3Client } from "@aws-sdk/client-s3";
 import { createPresignedPost } from "@aws-sdk/s3-presigned-post";
 import { RemindError, cancelReminders, createReminders, sendNow } from "./reminders.mjs";
 
-const { RUNTIME_ARN, TABLE, UPLOAD_BUCKET, ACCESS_CODE } = process.env;
+const { RUNTIME_ARN, TABLE, UPLOAD_BUCKET, ACCESS_CODE, ORIGIN_SECRET } = process.env;
+const ORIGIN_ENFORCE = process.env.ORIGIN_ENFORCE === "true";
 const MAX_TURNS = Number(process.env.MAX_TURNS_PER_SESSION || 30);
 const MAX_DAY = Number(process.env.MAX_TURNS_PER_DAY || 150);
 const MAX_SESSIONS_DAY = Number(process.env.MAX_SESSIONS_PER_DAY || 80);
@@ -206,10 +207,22 @@ function json(out, status, value) {
   stream.end();
 }
 
+// Origin lock (Well-Architected SEC05-BP03): CloudFront adds a secret header to every /api/* request it forwards, so a call
+// made straight to the Function URL, around CloudFront and the WAF in front of it, can be refused. Compared in constant time.
+export function fromCloudFront(headers, secret) {
+  const a = Buffer.from(String(headers?.["x-origin-verify"] || "")), b = Buffer.from(secret || "");
+  return b.length > 0 && a.length === b.length && timingSafeEqual(a, b);
+}
+
 export const handler = awslambda.streamifyResponse(async (event, out) => {
   const method = event.requestContext?.http?.method;
   const path = event.rawPath || "";
   try {
+    if (!fromCloudFront(event.headers, ORIGIN_SECRET)) {
+      // Report-only until ORIGIN_ENFORCE is "true", so the header can reach CloudFront before the check goes live.
+      if (ORIGIN_ENFORCE) throw new HttpError(403, "Forbidden.");
+      console.warn("origin check: request did not come through CloudFront", path);
+    }
     if (method !== "POST") throw new HttpError(405, "Use POST.");
     const req = body(event);
     if (path.endsWith("/api/session")) return json(out, 200, await newSession(req));

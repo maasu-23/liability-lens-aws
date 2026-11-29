@@ -3,9 +3,19 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 globalThis.awslambda = { streamifyResponse: (f) => f, HttpResponseStream: { from: (s) => s } };
-const { countUse, events, prompt } = await import("./index.mjs");
+const { countUse, events, fromCloudFront, prompt } = await import("./index.mjs");
 
 const SID = "11111111-2222-3333-4444-555555555555-web";
+
+test("origin lock: only the CloudFront secret header passes, anything else is treated as a direct call", () => {
+  const secret = "0123456789abcdef0123456789abcdef";
+  assert.equal(fromCloudFront({ "x-origin-verify": secret }, secret), true);
+  for (const headers of [{}, undefined, { "x-origin-verify": "" }, { "x-origin-verify": secret + "x" }, { "x-origin-verify": "f".repeat(32) }]) {
+    assert.equal(fromCloudFront(headers, secret), false, JSON.stringify(headers));
+  }
+  assert.equal(fromCloudFront({ "x-origin-verify": "" }, ""), false, "an unset secret never matches");
+  assert.equal(fromCloudFront({ "x-origin-verify": "x" }, undefined), false);
+});
 
 test("SSE lines split across chunks become UI events", async () => {
   const enc = new TextEncoder();
