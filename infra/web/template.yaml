@@ -29,13 +29,13 @@ Parameters:
   OriginEnforce:
     Type: String
     AllowedValues: ["false", "true"]
-    Default: "false"
-    Description: "false = the proxy only logs calls that skip CloudFront; true = it answers them with 403. Turn on after the header is live."
+    Default: "true"
+    Description: "true = the proxy answers calls that skip CloudFront with 403 (the safe default); false = it only logs them. Use false only for the first deploy of a new stack, so the header can reach CloudFront before the check goes live."
   WafMode:
     Type: String
     AllowedValues: [Count, Block]
-    Default: Count
-    Description: Count = the WAF rules only record what they would block; Block = they block it
+    Default: Block
+    Description: Block = the WAF rules block what they match (the safe default); Count = they only record it. Use Count only to observe traffic before blocking.
   WafRateLimit:
     Type: Number
     Default: 100
@@ -288,9 +288,9 @@ Resources:
           StrictTransportSecurity: {AccessControlMaxAgeSec: 31536000, IncludeSubdomains: true, Override: true}
 
   # Edge protection for the public /api/* path (Well-Architected SEC05-BP03, REL05-BP02). A rate-based rule limits each IP, and
-  # AWS's IP reputation list screens known bad sources. Both start in Count mode (WafMode) so real users are never blocked
-  # before the traffic has been observed; Block mode answers the rate rule with a 429 and a JSON body so it is easy to tell
-  # apart from the proxy's own 403. A CLOUDFRONT-scope web ACL must live in us-east-1, which is where this stack runs.
+  # AWS's IP reputation list screens known bad sources. Both block by default (WafMode); set WafMode=Count to observe traffic
+  # first. Block mode answers the rate rule with a 429 and a JSON body so it is easy to tell apart from the proxy's own 403.
+  # A CLOUDFRONT-scope web ACL must live in us-east-1, which is where this stack runs.
   WebAcl:
     Type: AWS::WAFv2::WebACL
     Properties:

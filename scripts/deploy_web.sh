@@ -22,9 +22,10 @@ if ! grep -q '^LL_ORIGIN_SECRET=' .env.local; then
   echo "Generated an origin secret in .env.local"
 fi
 ORIGIN_SECRET=$(grep '^LL_ORIGIN_SECRET=' .env.local | cut -d= -f2-)
-# Roll the edge protection out in two steps: ORIGIN_ENFORCE=false / WAF_MODE=Count first (observe), then true / Block.
-ORIGIN_ENFORCE="${ORIGIN_ENFORCE:-false}"
-WAF_MODE="${WAF_MODE:-Count}"
+# Edge protection is enforced by default. To roll it out cautiously on a new stack, deploy once with
+# ORIGIN_ENFORCE=false WAF_MODE=Count (observe), then deploy again with the defaults.
+ORIGIN_ENFORCE="${ORIGIN_ENFORCE:-true}"
+WAF_MODE="${WAF_MODE:-Block}"
 # Reminder emails are sent from an address you have verified in SES. It stays in .env.local (git-ignored).
 if ! grep -q '^LL_SENDER_EMAIL=' .env.local; then
   echo "Add LL_SENDER_EMAIL=<your SES-verified address> to .env.local first." >&2

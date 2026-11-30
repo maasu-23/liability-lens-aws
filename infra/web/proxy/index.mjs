@@ -16,7 +16,7 @@ import { createPresignedPost } from "@aws-sdk/s3-presigned-post";
 import { RemindError, cancelReminders, createReminders, sendNow } from "./reminders.mjs";
 
 const { RUNTIME_ARN, TABLE, UPLOAD_BUCKET, ACCESS_CODE, ORIGIN_SECRET } = process.env;
-const ORIGIN_ENFORCE = process.env.ORIGIN_ENFORCE === "true";
+const ORIGIN_ENFORCE = process.env.ORIGIN_ENFORCE !== "false"; // fails closed: only an explicit "false" means report-only
 const MAX_TURNS = Number(process.env.MAX_TURNS_PER_SESSION || 30);
 const MAX_DAY = Number(process.env.MAX_TURNS_PER_DAY || 150);
 const MAX_SESSIONS_DAY = Number(process.env.MAX_SESSIONS_PER_DAY || 80);
@@ -219,7 +219,7 @@ export const handler = awslambda.streamifyResponse(async (event, out) => {
   const path = event.rawPath || "";
   try {
     if (!fromCloudFront(event.headers, ORIGIN_SECRET)) {
-      // Report-only until ORIGIN_ENFORCE is "true", so the header can reach CloudFront before the check goes live.
+      // Report-only only when ORIGIN_ENFORCE is "false" (first deploy of a new stack, so the header reaches CloudFront first).
       if (ORIGIN_ENFORCE) throw new HttpError(403, "Forbidden.");
       console.warn("origin check: request did not come through CloudFront", path);
     }
