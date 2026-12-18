@@ -1,5 +1,9 @@
 # Liability Lens
 
+> 🏆 **Second place in the AWS Builder Center "No Pipeline, No Problem" weekend challenge.** Prize: $100 in AWS promotional credits and an AWS Builder Backpack. [Official winners announcement](https://builder.aws.com/build/hackathons/65918542-15dd-3a71-95ac-76af95da8774/weekend-challenge-no-pipeline-no-problem?tab=winners).
+
+![Liability Lens on the AWS Builder Center winners list, listed under 2) $100 in AWS Promotional Credits and an AWS Builder Backpack](docs/hackathon-result.jpg)
+
 **What does your bank owe you after a fraud, under which RBI rule, and by when?**
 
 Liability Lens is an AI case assistant for people in India who have lost money to electronic banking fraud, and for the family member helping them. It reads SMS and UPI screenshots into a transaction timeline, works out which RBI customer-liability rules apply, calculates what the bank may owe, lists every deadline, and drafts the paperwork. It drafts only. The person files everything themselves.
@@ -18,6 +22,12 @@ RBI's new customer-protection framework applies to transactions from 1 January 2
 All liability, money and date logic is deterministic Python in [`src/liability_lens/rules.py`](src/liability_lens/rules.py). A language model only interviews the user and writes drafts. It never decides liability, and no amount or deadline comes from it. Output is always a *candidate* classification: the bank classifies, and under RBI's rules the bank carries the burden of proof.
 
 Where RBI's text is ambiguous, the code picks the reading that favours the victim and says so. The open items are listed in [`docs/rbi-rules-verification.md`](docs/rbi-rules-verification.md).
+
+## Architecture
+
+![Liability Lens serverless architecture: a browser reaches CloudFront and a streaming web proxy Lambda, which calls an AgentCore Runtime agent on Bedrock. The agent reaches the case-tools, extract and drafts Lambdas through an AgentCore Gateway. DynamoDB, S3, EventBridge Scheduler and SES handle sessions, uploads, drafts and reminders.](docs/architecture.png)
+
+Everything runs serverless in us-east-1, with no servers to run and no pipeline. The agent on AgentCore Runtime only interviews the user and phrases replies. Every rupee, paragraph and date comes from the case-tools Lambda behind the Gateway, which wraps `rules.py`. The agent never sees raw OCR text, because the extract tool returns parsed fields only. Editable source: [`docs/architecture.svg`](docs/architecture.svg).
 
 ## Status
 
