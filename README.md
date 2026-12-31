@@ -12,10 +12,10 @@ RBI's new customer-protection framework applies to transactions from 1 January 2
 
 > **Call 1930 and your bank's 24x7 fraud line first.** Speed decides whether frozen money can be held. Liability Lens is for the days after.
 
-## Live demo and video
+## Demo video
 
 - **Video** (1:55, synthetic case, start to finish): https://youtu.be/o8LUcNINKeA
-- **Live demo:** https://d35py7g09fyinx.cloudfront.net. It sits behind an access code to keep the AWS bill under control. To try it, [open an issue](https://github.com/maasu-23/liability-lens-aws/issues/new) and ask for a code.
+- **Live demo:** taken down, so there is no hosted site to try. The video shows it working, and the code here deploys your own copy.
 
 ## Design principle: the model talks, the code decides
 
@@ -36,7 +36,7 @@ What's built, implemented and tested:
 - **Rules engine** (`rules.py`): regime selection per transaction date; classification under the 2017 circular and the 2026 directions (paras 76K to 76O and equivalents for each bank category); the 76T compensation (85% of net loss, up to ₹25,000) with the RBI, customer's-bank and beneficiary-bank split and recalculation after recoveries; deadline calendars for both regimes. The tests reproduce RBI's three worked illustrations to the rupee.
 - **Case tools** (`tools.py`): `classify_case`, `compute_entitlement` and `deadline_calendar` turn case facts (JSON) into cited outcomes, rupee amounts and dated deadlines, with every number coming from the rules engine.
 - **Screenshot extraction** (`extract.py`): Tesseract OCR in English and Hindi, redaction of OTPs, PINs, CVVs, Aadhaar and card numbers before anything else sees the text (including secrets typed into chat), and field parsing (amount, UTR, date, UPI ID, account last four). Nothing is guessed; missing fields stay empty. On the 15 synthetic test images it reads every field correctly, but those images are clean and the code was tuned on them, so expect lower accuracy on real screenshots.
-- **Agent on AWS** (`agentcore/`, `app/`): a Strands agent on Amazon Bedrock AgentCore Runtime using Claude Sonnet 4.6. It interviews the user, calls the case tools through an AgentCore Gateway backed by a Lambda, and explains the results. It runs deployed in us-east-1.
+- **Agent on AWS** (`agentcore/`, `app/`): a Strands agent on Amazon Bedrock AgentCore Runtime using Claude Sonnet 4.6. It interviews the user, calls the case tools through an AgentCore Gateway backed by a Lambda, and explains the results. It was deployed and run in us-east-1.
 - **Screenshot reading on AWS** (`infra/extract/`): a container-image Lambda running Tesseract reads screenshots uploaded to an encrypted S3 bucket (objects expire after one day) and returns the confirmed-by-the-user fields; the agent reaches it through the same Gateway.
 
 - **Document drafting** (`drafts.py`, `pdf.py`): a complaint letter to the bank, an incident description for the cybercrime portal and an RBI Ombudsman complaint, from fixed templates with no model involved. Every amount, paragraph and date comes from the case tools; the letters assert only the outcomes that favour the customer (the bank must prove the rest, 76K). Phone, email and signature stay as blanks the user fills in by hand. On AWS a second Lambda from the same image writes the PDFs to the bucket (deleted after one day) and returns one-hour download links.
