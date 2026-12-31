@@ -16,6 +16,16 @@ if ! grep -q '^LL_ACCESS_CODE=' .env.local; then
   echo "Generated an access code in .env.local"
 fi
 ACCESS_CODE=$(grep '^LL_ACCESS_CODE=' .env.local | cut -d= -f2-)
+# CloudFront sends this secret to the proxy so calls that skip CloudFront (and the WAF) can be refused. Also .env.local only.
+if ! grep -q '^LL_ORIGIN_SECRET=' .env.local; then
+  echo "LL_ORIGIN_SECRET=$(openssl rand -hex 16)" >> .env.local
+  echo "Generated an origin secret in .env.local"
+fi
+ORIGIN_SECRET=$(grep '^LL_ORIGIN_SECRET=' .env.local | cut -d= -f2-)
+# Edge protection is enforced by default. To roll it out cautiously on a new stack, deploy once with
+# ORIGIN_ENFORCE=false WAF_MODE=Count (observe), then deploy again with the defaults.
+ORIGIN_ENFORCE="${ORIGIN_ENFORCE:-true}"
+WAF_MODE="${WAF_MODE:-Block}"
 # Reminder emails are sent from an address you have verified in SES. It stays in .env.local (git-ignored).
 if ! grep -q '^LL_SENDER_EMAIL=' .env.local; then
   echo "Add LL_SENDER_EMAIL=<your SES-verified address> to .env.local first." >&2
@@ -43,6 +53,7 @@ aws s3 cp "$ZIP" "s3://$CODE_BUCKET/$KEY" --only-show-errors
 aws cloudformation deploy --region "$REGION" --stack-name "$STACK" --template-file infra/web/template.yaml \
   --parameter-overrides CodeBucket="$CODE_BUCKET" CodeKey="$KEY" RuntimeArn="$RUNTIME_ARN" \
     UploadBucket="$UPLOAD_BUCKET" AccessCode="$ACCESS_CODE" SenderEmail="$SENDER_EMAIL" \
+    OriginSecret="$ORIGIN_SECRET" OriginEnforce="$ORIGIN_ENFORCE" WafMode="$WAF_MODE" \
   --capabilities CAPABILITY_IAM --no-fail-on-empty-changeset
 
 out() { aws cloudformation describe-stacks --region "$REGION" --stack-name "$STACK" \
