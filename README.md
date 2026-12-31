@@ -25,9 +25,9 @@ Where RBI's text is ambiguous, the code picks the reading that favours the victi
 
 ## Architecture
 
-![Liability Lens serverless architecture: a browser reaches CloudFront and a streaming web proxy Lambda, which calls an AgentCore Runtime agent on Bedrock. The agent reaches the case-tools, extract and drafts Lambdas through an AgentCore Gateway. DynamoDB, S3, EventBridge Scheduler and SES handle sessions, uploads, drafts and reminders.](docs/architecture.png)
+![Liability Lens serverless architecture: a browser reaches CloudFront, protected by AWS WAF, and a streaming web proxy Lambda that only accepts CloudFront traffic, which calls an AgentCore Runtime agent on Bedrock. The agent reaches the case-tools, extract and drafts Lambdas through an AgentCore Gateway. DynamoDB, S3, EventBridge Scheduler and SES handle sessions, uploads, drafts and reminders.](docs/architecture.png)
 
-Everything runs serverless in us-east-1, with no servers to run and no pipeline. The agent on AgentCore Runtime only interviews the user and phrases replies. Every rupee, paragraph and date comes from the case-tools Lambda behind the Gateway, which wraps `rules.py`. The agent never sees raw OCR text, because the extract tool returns parsed fields only. Editable source: [`docs/architecture.svg`](docs/architecture.svg).
+Everything runs serverless in us-east-1, with no servers to run and no pipeline. The agent on AgentCore Runtime only interviews the user and phrases replies. Every rupee, paragraph and date comes from the case-tools Lambda behind the Gateway, which wraps `rules.py`. The agent never sees raw OCR text, because the extract tool returns parsed fields only. Editable source (draw.io): [`docs/architecture.drawio`](docs/architecture.drawio).
 
 ## Status
 
